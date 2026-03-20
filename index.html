@@ -1,396 +1,459 @@
-import React, { useState, useEffect } from 'react';
-import { Clipboard, CheckCircle, XCircle, RefreshCcw, ArrowRight, Brain, Copy } from 'lucide-react';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neurodiversity Celebration Week – Interactive Quiz</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --indigo-light: #eef2ff;
+      --emerald: #059669;
+      --emerald-light: #ecfdf5;
+      --rose: #e11d48;
+      --rose-light: #fff1f2;
+      --amber-light: #fffbeb;
+      --amber: #92400e;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-400: #94a3b8;
+      --slate-500: #64748b;
+      --slate-700: #334155;
+      --slate-800: #1e293b;
+      --slate-900: #0f172a;
+      --white: #ffffff;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--slate-50);
+      font-family: 'DM Sans', sans-serif;
+      color: var(--slate-800);
+    }
+
+    #root {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .card {
+      max-width: 640px;
+      width: 100%;
+      background: var(--white);
+      border-radius: 1.75rem;
+      box-shadow: 0 20px 60px -10px rgba(0,0,0,0.12), 0 4px 16px -4px rgba(0,0,0,0.06);
+      overflow: hidden;
+      border: 1px solid var(--slate-100);
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      padding: 2.5rem 2rem 2rem;
+      text-align: center;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='20'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .header svg.brain-icon { width: 3rem; height: 3rem; margin: 0 auto 1rem; display: block; color: rgba(255,255,255,0.7); }
+    .header h1 { font-family: 'DM Serif Display', serif; font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.01em; position: relative; }
+    .header p { font-size: 0.875rem; opacity: 0.85; margin-top: 0.4rem; font-weight: 500; position: relative; }
+
+    /* ── Body ── */
+    .body { padding: 2rem; }
+
+    /* ── Start screen ── */
+    .start-desc { font-size: 1.0625rem; color: var(--slate-500); line-height: 1.65; text-align: center; }
+    .start-badge {
+      background: var(--indigo-light); color: var(--indigo); border-radius: 1rem;
+      padding: 0.75rem 1.25rem; font-size: 0.8125rem; font-weight: 600; text-align: center; margin: 1.25rem 0;
+    }
+    .btn-primary {
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+      width: 100%; background: var(--indigo); color: #fff; font-family: 'DM Sans', sans-serif;
+      font-size: 1rem; font-weight: 700; border: none; border-radius: 1rem;
+      padding: 1rem 1.5rem; cursor: pointer; transition: background 0.2s, transform 0.1s;
+      margin-top: 0.5rem;
+    }
+    .btn-primary:hover { background: var(--indigo-dark); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    /* ── Progress ── */
+    .progress-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; }
+    .progress-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--slate-400); }
+    .progress-pct { font-size: 0.72rem; font-weight: 700; color: var(--indigo); }
+    .progress-track { width: 100%; height: 6px; border-radius: 99px; background: var(--slate-100); overflow: hidden; margin-bottom: 1.5rem; }
+    .progress-fill { height: 100%; border-radius: 99px; background: var(--indigo); transition: width 0.5s ease; }
+
+    /* ── Question ── */
+    .question { font-family: 'DM Serif Display', serif; font-size: 1.2rem; line-height: 1.45; color: var(--slate-900); margin-bottom: 1.25rem; }
+
+    /* ── Options ── */
+    .options { display: grid; gap: 0.625rem; }
+    .option-btn {
+      width: 100%; text-align: left; padding: 0.875rem 1rem;
+      border-radius: 1rem; border: 2px solid var(--slate-100);
+      background: #fff; cursor: pointer; display: flex; align-items: center;
+      justify-content: space-between; transition: border-color 0.18s, background 0.18s, opacity 0.18s;
+      font-family: 'DM Sans', sans-serif; font-size: 0.9375rem; color: var(--slate-700);
+      gap: 0.75rem;
+    }
+    .option-btn:hover:not(:disabled) { border-color: #a5b4fc; background: var(--indigo-light); }
+    .option-btn:disabled { cursor: default; }
+    .option-btn.correct { border-color: #34d399; background: var(--emerald-light); color: #065f46; font-weight: 600; }
+    .option-btn.wrong   { border-color: #fb7185; background: var(--rose-light); color: #9f1239; }
+    .option-btn.dimmed  { opacity: 0.42; }
+    .option-inner { display: flex; align-items: center; gap: 0.75rem; }
+    .option-letter {
+      flex-shrink: 0; width: 2rem; height: 2rem; border-radius: 50%;
+      background: #fff; border: 1.5px solid var(--slate-200);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8125rem; font-weight: 700; color: var(--slate-500);
+    }
+    .icon-check { color: #10b981; flex-shrink: 0; }
+    .icon-x     { color: #fb7185; flex-shrink: 0; }
+
+    /* ── Feedback ── */
+    .feedback {
+      margin-top: 1.25rem; padding: 1.1rem 1.25rem; border-radius: 1rem;
+      font-size: 0.875rem; line-height: 1.55;
+      animation: slideUp 0.25s ease;
+    }
+    .feedback.correct { background: var(--emerald-light); border: 1.5px solid #a7f3d0; color: #064e3b; }
+    .feedback.wrong   { background: var(--amber-light); border: 1.5px solid #fde68a; color: var(--amber); }
+    .feedback strong  { display: block; margin-bottom: 0.3rem; font-size: 0.9375rem; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn-next {
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+      width: 100%; background: var(--slate-900); color: #fff;
+      font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 700;
+      border: none; border-radius: 1rem; padding: 1rem; cursor: pointer;
+      margin-top: 1rem; transition: background 0.18s;
+    }
+    .btn-next:hover { background: var(--slate-800); }
+
+    /* ── End screen ── */
+    .score-wrap { text-align: center; }
+    .score-ring { position: relative; display: inline-block; }
+    .score-ring svg { transform: rotate(-90deg); display: block; }
+    .score-inner {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .score-num { font-size: 2rem; font-weight: 900; color: var(--slate-900); line-height: 1; }
+    .score-denom { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate-400); margin-top: 2px; }
+    .score-title { font-family: 'DM Serif Display', serif; font-size: 1.5rem; margin-top: 1rem; color: var(--slate-900); }
+    .score-msg { color: var(--slate-500); font-size: 0.9375rem; margin-top: 0.4rem; line-height: 1.5; }
+
+    .end-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1.75rem; }
+    .btn-secondary {
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+      background: var(--slate-100); color: var(--slate-700);
+      font-family: 'DM Sans', sans-serif; font-size: 0.9375rem; font-weight: 700;
+      border: none; border-radius: 1rem; padding: 0.9rem; cursor: pointer; transition: background 0.18s;
+    }
+    .btn-secondary:hover { background: var(--slate-200); }
+
+    .summary-box {
+      background: var(--slate-50); border: 1.5px solid var(--slate-100);
+      border-radius: 1.25rem; padding: 1.5rem; margin-top: 1.75rem; text-align: left;
+    }
+    .summary-title { font-weight: 700; color: var(--slate-900); display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; font-size: 0.9375rem; }
+    .summary-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; padding-right: 4px; }
+    .summary-item { display: flex; gap: 0.6rem; font-size: 0.875rem; }
+    .summary-tick { font-weight: 700; flex-shrink: 0; }
+    .summary-tick.ok  { color: #10b981; }
+    .summary-tick.bad { color: #fb7185; }
+    .summary-q { color: var(--slate-700); font-weight: 500; line-height: 1.4; margin-bottom: 0.15rem; }
+    .summary-a { font-size: 0.75rem; color: var(--slate-400); }
+    .summary-a span { font-weight: 600; color: var(--slate-600); }
+    .summary-a .correction { margin-left: 0.3rem; color: var(--slate-400); }
+
+    .summary-list::-webkit-scrollbar { width: 4px; }
+    .summary-list::-webkit-scrollbar-track { background: var(--slate-100); border-radius: 4px; }
+    .summary-list::-webkit-scrollbar-thumb { background: var(--slate-200); border-radius: 4px; }
+
+    /* icon SVGs inline */
+    svg { display: inline-block; vertical-align: middle; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState } = React;
 
 const quizData = [
-  {
-    question: "What percentage of people say they hide their dyslexia from their employer?",
-    options: ["35%", "57%", "73%"],
-    correct: 2,
-    explanation: "73% of people hide their dyslexia from their employer, often due to fear of stigma or misunderstanding."
-  },
-  {
-    question: "True or False: All neurodivergent individuals have the same needs and challenges.",
-    options: ["True", "False"],
-    correct: 1,
-    explanation: "Neurodiversity is a spectrum; every individual is unique with different strengths and support needs."
-  },
-  {
-    question: "What percentage of children with ADHD are likely to continue experiencing ADHD traits into adulthood?",
-    options: ["Up to 25%", "Up to 50%", "Up to 75%"],
-    correct: 2,
-    explanation: "Up to 75% of children with ADHD continue to experience traits into adulthood, though they may manifest differently."
-  },
-  {
-    question: "Which famous scientist is thought to have been dyslexic?",
-    options: ["Albert Einstein", "Charles Darwin", "Marie Curie"],
-    correct: 0,
-    explanation: "Albert Einstein is widely believed to have been dyslexic, showcasing that neurodiversity is often linked to high intelligence and innovation."
-  },
-  {
-    question: "What is the name of the neurodivergent superhero from the Marvel Universe?",
-    options: ["Daredevil", "Spider-Man", "Professor X"],
-    correct: 2,
-    explanation: "Professor X (Charles Xavier) is often cited in discussions regarding neurodiversity and representation in media."
-  },
-  {
-    question: "What percentage of the global population is estimated to be dyslexic?",
-    options: ["5%", "10%", "15%"],
-    correct: 1,
-    explanation: "Approximately 10% of the global population is estimated to have dyslexia."
-  },
-  {
-    question: "True or False: Neurodivergent individuals are less likely to succeed in creative industries.",
-    options: ["True", "False"],
-    correct: 1,
-    explanation: "False. Many neurodivergent individuals excel in creative industries due to unique perspectives and 'out-of-the-box' thinking."
-  },
-  {
-    question: "What is the purpose of a sensory room in workplaces or schools?",
-    options: ["Relaxation and focus", "Group collaboration", "Physical fitness"],
-    correct: 0,
-    explanation: "Sensory rooms provide a controlled environment to help individuals manage sensory overload, aiding relaxation and focus."
-  },
-  {
-    question: "Under which UK legislation are neurodivergent individuals protected against workplace discrimination?",
-    options: ["Health and Safety at Work Act", "Equality Act 2010", "Employment Rights Act"],
-    correct: 1,
-    explanation: "The Equality Act 2010 protects individuals from discrimination based on disability, which includes many neurodivergent conditions."
-  },
-  {
-    question: "How many different types of ADHD are there based on the predominant traits observed?",
-    options: ["1", "2", "3"],
-    correct: 2,
-    explanation: "There are 3 types: Predominantly Inattentive, Predominantly Hyperactive-Impulsive, and Combined Type."
-  },
-  {
-    question: "Stimming involves repetitive behaviours or movements to regulate sensory input. Which neurodifference is 'stimming' commonly associated with?",
-    options: ["Dyslexia", "Autism", "ADHD"],
-    correct: 1,
-    explanation: "While others may stim, it is most commonly associated with Autism as a way to self-regulate."
-  },
-  {
-    question: "Which country officially recognised dyslexia as a neurodifference first?",
-    options: ["United States of America", "United Kingdom", "Australia"],
-    correct: 1,
-    explanation: "The UK has been a leader in identifying and providing legislative framework for dyslexia recognition."
-  },
-  {
-    question: "Which neurodifference is commonly known for individuals experiencing challenges with mathematics?",
-    options: ["Dyscalculia", "Dysgraphia", "Dyspraxia"],
-    correct: 0,
-    explanation: "Dyscalculia is a specific learning disability that affects an individual's ability to understand number-related concepts."
-  },
-  {
-    question: "Neurodivergent individuals bring unique strengths to the workplace. What is a common strength?",
-    options: ["Strong problem-solving skills", "Reduced costs", "Improved employee morale", "All of the above"],
-    correct: 3,
-    explanation: "Neurodiverse teams are often more innovative, have higher morale, and bring unique problem-solving capabilities."
-  },
-  {
-    question: "True or False: Tourette Syndrome only involves vocal tics.",
-    options: ["True", "False"],
-    correct: 1,
-    explanation: "False. Tourette Syndrome involves both motor (movement) and vocal tics."
-  },
-  {
-    question: "Which common neurodivergent skill has recently been added to LinkedIn's skills options?",
-    options: ["Out of the box thinking", "Dyslexic thinking", "Neurospicy"],
-    correct: 1,
-    explanation: "LinkedIn officially added 'Dyslexic Thinking' as a skill in 2022 to recognize its value in the workplace."
-  },
-  {
-    question: "What is the estimated percentage of autistic individuals who are in full-time employment in the UK?",
-    options: ["16%", "25%", "35%"],
-    correct: 0,
-    explanation: "Only about 16% of autistic adults in the UK are in full-time paid work, highlighting a significant employment gap."
-  },
-  {
-    question: "Which of these is NOT a common trait of Dyspraxia?",
-    options: ["Challenges with tying shoelaces", "Challenges with balance", "Challenges with memory retention"],
-    correct: 2,
-    explanation: "While memory can be affected, Dyspraxia primarily impacts physical coordination and motor skills (like tying laces or balance)."
-  },
-  {
-    question: "Which is the best way to communicate with neurodivergent colleagues?",
-    options: ["Always use written communication", "Adapt communication styles based on their preferences", "Avoid asking about preferences"],
-    correct: 1,
-    explanation: "Adapting to individual preferences ensures clear communication and a supportive environment."
-  },
-  {
-    question: "What is one way to make the recruitment process more inclusive for neurodivergent individuals?",
-    options: ["Conduct unstructured interviews", "Avoid assessments during application process", "Offer alternative application methods (e.g. video/skills tasks)"],
-    correct: 2,
-    explanation: "Offering multiple ways to demonstrate competency allows individuals to show their strengths without the barriers of traditional interviews."
-  }
+  { question: "What percentage of people say they hide their dyslexia from their employer?", options: ["35%", "57%", "73%"], correct: 2, explanation: "73% of people hide their dyslexia from their employer, often due to fear of stigma or misunderstanding." },
+  { question: "True or False: All neurodivergent individuals have the same needs and challenges.", options: ["True", "False"], correct: 1, explanation: "Neurodiversity is a spectrum; every individual is unique with different strengths and support needs." },
+  { question: "What percentage of children with ADHD are likely to continue experiencing ADHD traits into adulthood?", options: ["Up to 25%", "Up to 50%", "Up to 75%"], correct: 2, explanation: "Up to 75% of children with ADHD continue to experience traits into adulthood, though they may manifest differently." },
+  { question: "Which famous scientist is thought to have been dyslexic?", options: ["Albert Einstein", "Charles Darwin", "Marie Curie"], correct: 0, explanation: "Albert Einstein is widely believed to have been dyslexic, showcasing that neurodiversity is often linked to high intelligence and innovation." },
+  { question: "What is the name of the neurodivergent superhero from the Marvel Universe?", options: ["Daredevil", "Spider-Man", "Professor X"], correct: 2, explanation: "Professor X (Charles Xavier) is often cited in discussions regarding neurodiversity and representation in media." },
+  { question: "What percentage of the global population is estimated to be dyslexic?", options: ["5%", "10%", "15%"], correct: 1, explanation: "Approximately 10% of the global population is estimated to have dyslexia." },
+  { question: "True or False: Neurodivergent individuals are less likely to succeed in creative industries.", options: ["True", "False"], correct: 1, explanation: "False. Many neurodivergent individuals excel in creative industries due to unique perspectives and 'out-of-the-box' thinking." },
+  { question: "What is the purpose of a sensory room in workplaces or schools?", options: ["Relaxation and focus", "Group collaboration", "Physical fitness"], correct: 0, explanation: "Sensory rooms provide a controlled environment to help individuals manage sensory overload, aiding relaxation and focus." },
+  { question: "Under which UK legislation are neurodivergent individuals protected against workplace discrimination?", options: ["Health and Safety at Work Act", "Equality Act 2010", "Employment Rights Act"], correct: 1, explanation: "The Equality Act 2010 protects individuals from discrimination based on disability, which includes many neurodivergent conditions." },
+  { question: "How many different types of ADHD are there based on the predominant traits observed?", options: ["1", "2", "3"], correct: 2, explanation: "There are 3 types: Predominantly Inattentive, Predominantly Hyperactive-Impulsive, and Combined Type." },
+  { question: "Stimming involves repetitive behaviours or movements to regulate sensory input. Which neurodifference is 'stimming' commonly associated with?", options: ["Dyslexia", "Autism", "ADHD"], correct: 1, explanation: "While others may stim, it is most commonly associated with Autism as a way to self-regulate." },
+  { question: "Which country officially recognised dyslexia as a neurodifference first?", options: ["United States of America", "United Kingdom", "Australia"], correct: 1, explanation: "The UK has been a leader in identifying and providing legislative framework for dyslexia recognition." },
+  { question: "Which neurodifference is commonly known for individuals experiencing challenges with mathematics?", options: ["Dyscalculia", "Dysgraphia", "Dyspraxia"], correct: 0, explanation: "Dyscalculia is a specific learning disability that affects an individual's ability to understand number-related concepts." },
+  { question: "Neurodivergent individuals bring unique strengths to the workplace. What is a common strength?", options: ["Strong problem-solving skills", "Reduced costs", "Improved employee morale", "All of the above"], correct: 3, explanation: "Neurodiverse teams are often more innovative, have higher morale, and bring unique problem-solving capabilities." },
+  { question: "True or False: Tourette Syndrome only involves vocal tics.", options: ["True", "False"], correct: 1, explanation: "False. Tourette Syndrome involves both motor (movement) and vocal tics." },
+  { question: "Which common neurodivergent skill has recently been added to LinkedIn's skills options?", options: ["Out of the box thinking", "Dyslexic thinking", "Neurospicy"], correct: 1, explanation: "LinkedIn officially added 'Dyslexic Thinking' as a skill in 2022 to recognize its value in the workplace." },
+  { question: "What is the estimated percentage of autistic individuals who are in full-time employment in the UK?", options: ["16%", "25%", "35%"], correct: 0, explanation: "Only about 16% of autistic adults in the UK are in full-time paid work, highlighting a significant employment gap." },
+  { question: "Which of these is NOT a common trait of Dyspraxia?", options: ["Challenges with tying shoelaces", "Challenges with balance", "Challenges with memory retention"], correct: 2, explanation: "While memory can be affected, Dyspraxia primarily impacts physical coordination and motor skills (like tying laces or balance)." },
+  { question: "Which is the best way to communicate with neurodivergent colleagues?", options: ["Always use written communication", "Adapt communication styles based on their preferences", "Avoid asking about preferences"], correct: 1, explanation: "Adapting to individual preferences ensures clear communication and a supportive environment." },
+  { question: "What is one way to make the recruitment process more inclusive for neurodivergent individuals?", options: ["Conduct unstructured interviews", "Avoid assessments during application process", "Offer alternative application methods (e.g. video/skills tasks)"], correct: 2, explanation: "Offering multiple ways to demonstrate competency allows individuals to show their strengths without the barriers of traditional interviews." }
 ];
 
-const App = () => {
-  const [currentStep, setCurrentStep] = useState('start'); // start, quiz, end
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [userAnswers, setUserAnswers] = useState([]);
+// ── Inline SVG icons ──────────────────────────────────────────
+const IconBrain = () => (
+  <svg className="brain-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/>
+    <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/>
+  </svg>
+);
+const IconArrow = ({size=20}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M5 12h14M12 5l7 7-7 7"/>
+  </svg>
+);
+const IconCheck = ({size=20}) => (
+  <svg className="icon-check" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+  </svg>
+);
+const IconX = ({size=20}) => (
+  <svg className="icon-x" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+  </svg>
+);
+const IconCopy = ({size=18}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+  </svg>
+);
+const IconRefresh = ({size=18}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/>
+  </svg>
+);
+const IconClipboard = ({size=18}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+    <rect x="8" y="2" width="8" height="4" rx="1"/>
+  </svg>
+);
+
+// ── App ───────────────────────────────────────────────────────
+function App() {
+  const [step, setStep] = useState('start');
+  const [idx, setIdx] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [selected, setSelected] = useState(null);
   const [showFeedback, setShowFeedback] = useState(false);
-  const [selectedOption, setSelectedOption] = useState(null);
-  const [copyStatus, setCopyStatus] = useState('Copy Results');
+  const [copyLabel, setCopyLabel] = useState('Copy Results');
 
-  const handleStart = () => {
-    setCurrentStep('quiz');
-    setCurrentIndex(0);
-    setUserAnswers([]);
-    setShowFeedback(false);
-    setSelectedOption(null);
-  };
+  const total = quizData.length;
 
-  const handleAnswerSelect = (index) => {
+  const handleStart = () => { setStep('quiz'); setIdx(0); setAnswers([]); setSelected(null); setShowFeedback(false); };
+
+  const handleSelect = (i) => {
     if (showFeedback) return;
-    setSelectedOption(index);
+    setSelected(i);
     setShowFeedback(true);
-    
-    const isCorrect = index === quizData[currentIndex].correct;
-    setUserAnswers([...userAnswers, { 
-      question: quizData[currentIndex].question, 
-      selected: quizData[currentIndex].options[index],
-      correct: quizData[currentIndex].options[quizData[currentIndex].correct],
-      isCorrect 
+    const q = quizData[idx];
+    setAnswers(prev => [...prev, {
+      question: q.question,
+      selected: q.options[i],
+      correct: q.options[q.correct],
+      isCorrect: i === q.correct
     }]);
   };
 
   const handleNext = () => {
-    if (currentIndex < quizData.length - 1) {
-      setCurrentIndex(currentIndex + 1);
-      setShowFeedback(false);
-      setSelectedOption(null);
-    } else {
-      setCurrentStep('end');
-    }
+    if (idx < total - 1) { setIdx(idx + 1); setSelected(null); setShowFeedback(false); }
+    else setStep('end');
   };
 
-  const copyToClipboard = () => {
-    const score = userAnswers.filter(a => a.isCorrect).length;
-    let text = `Neurodiversity Quiz Results\nScore: ${score}/${quizData.length}\n\n`;
-    userAnswers.forEach((ans, i) => {
-      text += `${i + 1}. ${ans.question}\n   Your Answer: ${ans.selected} (${ans.isCorrect ? 'Correct' : 'Incorrect'})\n   Correct Answer: ${ans.correct}\n\n`;
+  const copyResults = () => {
+    const score = answers.filter(a => a.isCorrect).length;
+    let text = `Neurodiversity Quiz Results\nScore: ${score}/${total}\n\n`;
+    answers.forEach((a, i) => {
+      text += `${i+1}. ${a.question}\n   Your Answer: ${a.selected} (${a.isCorrect ? 'Correct' : 'Incorrect'})\n   Correct Answer: ${a.correct}\n\n`;
     });
-
-    const textArea = document.createElement("textarea");
-    textArea.value = text;
-    document.body.appendChild(textArea);
-    textArea.select();
-    try {
-      document.execCommand('copy');
-      setCopyStatus('Copied!');
-      setTimeout(() => setCopyStatus('Copy Results'), 2000);
-    } catch (err) {
-      console.error('Failed to copy', err);
-    }
-    document.body.removeChild(textArea);
+    navigator.clipboard.writeText(text).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch(e) {}
+      document.body.removeChild(ta);
+    });
+    setCopyLabel('Copied!');
+    setTimeout(() => setCopyLabel('Copy Results'), 2000);
   };
 
-  const score = userAnswers.filter(a => a.isCorrect).length;
+  const score = answers.filter(a => a.isCorrect).length;
+  const q = quizData[idx];
+  const CIRC = 2 * Math.PI * 58;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans text-slate-800">
-      <div className="max-w-2xl w-full bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
-        
-        {/* Header */}
-        <div className="bg-indigo-600 p-8 text-white text-center">
-          <Brain className="w-12 h-12 mx-auto mb-4 text-indigo-200" />
-          <h1 className="text-3xl font-bold tracking-tight">Neurodiversity Celebration Week</h1>
-          <p className="text-indigo-100 mt-2 opacity-90">Interactive Quiz</p>
-        </div>
+    <div className="card">
+      <div className="header">
+        <IconBrain />
+        <h1>Neurodiversity Celebration Week</h1>
+        <p>Interactive Quiz</p>
+      </div>
 
-        <div className="p-8">
-          {currentStep === 'start' && (
-            <div className="text-center space-y-6">
-              <p className="text-lg text-slate-600">
-                Test your knowledge about neurodiversity and learn about different neurodifferences, strengths, and workplace inclusion.
-              </p>
-              <div className="bg-indigo-50 rounded-2xl p-4 text-sm text-indigo-700 font-medium">
-                20 Questions • Interactive Feedback • Sharable Results
+      <div className="body">
+
+        {/* ── Start ── */}
+        {step === 'start' && (
+          <div>
+            <p className="start-desc">Test your knowledge about neurodiversity and learn about different neurodifferences, strengths, and workplace inclusion.</p>
+            <div className="start-badge">20 Questions · Interactive Feedback · Shareable Results</div>
+            <button className="btn-primary" onClick={handleStart}>
+              Start Quiz <IconArrow size={18} />
+            </button>
+          </div>
+        )}
+
+        {/* ── Quiz ── */}
+        {step === 'quiz' && (
+          <div>
+            <div className="progress-row">
+              <span className="progress-label">Question {idx + 1} of {total}</span>
+              <span className="progress-pct">{Math.round(((idx + 1) / total) * 100)}% Complete</span>
+            </div>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${((idx + 1) / total) * 100}%` }} />
+            </div>
+
+            <h2 className="question">{q.question}</h2>
+
+            <div className="options">
+              {q.options.map((opt, i) => {
+                let cls = 'option-btn';
+                if (showFeedback) {
+                  if (i === q.correct) cls += ' correct';
+                  else if (i === selected) cls += ' wrong';
+                  else cls += ' dimmed';
+                }
+                return (
+                  <button key={i} className={cls} onClick={() => handleSelect(i)} disabled={showFeedback}>
+                    <span className="option-inner">
+                      <span className="option-letter">{String.fromCharCode(97 + i)}</span>
+                      {opt}
+                    </span>
+                    {showFeedback && i === q.correct && <IconCheck size={20} />}
+                    {showFeedback && i === selected && i !== q.correct && <IconX size={20} />}
+                  </button>
+                );
+              })}
+            </div>
+
+            {showFeedback && (
+              <div>
+                <div className={`feedback ${selected === q.correct ? 'correct' : 'wrong'}`}>
+                  <strong>{selected === q.correct ? '✓ Correct!' : '✗ Not quite.'}</strong>
+                  {q.explanation}
+                </div>
+                <button className="btn-next" onClick={handleNext}>
+                  {idx < total - 1 ? 'Next Question' : 'See Results'} <IconArrow size={18} />
+                </button>
               </div>
-              <button 
-                onClick={handleStart}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-8 rounded-2xl transition-all transform hover:scale-[1.02] active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
-              >
-                Start Quiz <ArrowRight className="w-5 h-5" />
+            )}
+          </div>
+        )}
+
+        {/* ── End ── */}
+        {step === 'end' && (
+          <div>
+            <div className="score-wrap">
+              <div className="score-ring">
+                <svg width="128" height="128" viewBox="0 0 128 128">
+                  <circle cx="64" cy="64" r="58" stroke="#f1f5f9" strokeWidth="8" fill="transparent" />
+                  <circle
+                    cx="64" cy="64" r="58"
+                    stroke="#4f46e5" strokeWidth="8" fill="transparent"
+                    strokeDasharray={CIRC}
+                    strokeDashoffset={CIRC - (CIRC * score) / total}
+                    strokeLinecap="round"
+                    style={{ transition: 'stroke-dashoffset 1s ease', transform: 'rotate(-90deg)', transformOrigin: '50% 50%' }}
+                  />
+                </svg>
+                <div className="score-inner">
+                  <span className="score-num">{score}</span>
+                  <span className="score-denom">of {total}</span>
+                </div>
+              </div>
+              <h2 className="score-title">Quiz Completed!</h2>
+              <p className="score-msg">
+                {score >= 15 ? "Excellent! You have a great understanding of neurodiversity." :
+                 score >= 10 ? "Good job! You're well on your way to being an informed ally." :
+                 "Thanks for playing! Every question is an opportunity to learn more."}
+              </p>
+            </div>
+
+            <div className="end-btns">
+              <button className="btn-secondary" onClick={copyResults}>
+                <IconCopy size={18} /> {copyLabel}
+              </button>
+              <button className="btn-primary" style={{margin:0}} onClick={handleStart}>
+                <IconRefresh size={18} /> Try Again
               </button>
             </div>
-          )}
 
-          {currentStep === 'quiz' && (
-            <div className="space-y-6">
-              {/* Progress */}
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Question {currentIndex + 1} of {quizData.length}</span>
-                <span className="text-xs font-bold text-indigo-600">{Math.round(((currentIndex) / quizData.length) * 100)}% Complete</span>
+            <div className="summary-box">
+              <div className="summary-title">
+                <IconClipboard size={18} style={{color:'#4f46e5'}} /> Quick Summary
               </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div 
-                  className="bg-indigo-500 h-full transition-all duration-500" 
-                  style={{ width: `${((currentIndex + 1) / quizData.length) * 100}%` }}
-                />
-              </div>
-
-              {/* Question */}
-              <h2 className="text-xl font-bold leading-snug text-slate-900">
-                {quizData[currentIndex].question}
-              </h2>
-
-              {/* Options */}
-              <div className="grid gap-3">
-                {quizData[currentIndex].options.map((option, idx) => {
-                  let buttonClass = "w-full text-left p-4 rounded-2xl border-2 transition-all duration-200 flex items-center justify-between ";
-                  
-                  if (!showFeedback) {
-                    buttonClass += "border-slate-100 hover:border-indigo-300 hover:bg-indigo-50 text-slate-700";
-                  } else {
-                    if (idx === quizData[currentIndex].correct) {
-                      buttonClass += "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
-                    } else if (idx === selectedOption) {
-                      buttonClass += "border-rose-400 bg-rose-50 text-rose-900";
-                    } else {
-                      buttonClass += "border-slate-100 opacity-50 text-slate-500";
-                    }
-                  }
-
-                  return (
-                    <button 
-                      key={idx} 
-                      onClick={() => handleAnswerSelect(idx)}
-                      disabled={showFeedback}
-                      className={buttonClass}
-                    >
-                      <span className="flex items-center gap-3">
-                        <span className="flex-shrink-0 w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-sm font-bold">
-                          {String.fromCharCode(97 + idx)}
-                        </span>
-                        {option}
-                      </span>
-                      {showFeedback && idx === quizData[currentIndex].correct && <CheckCircle className="w-5 h-5 text-emerald-500" />}
-                      {showFeedback && idx === selectedOption && idx !== quizData[currentIndex].correct && <XCircle className="w-5 h-5 text-rose-400" />}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Feedback Block */}
-              {showFeedback && (
-                <div className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                  <div className={`p-5 rounded-2xl border ${selectedOption === quizData[currentIndex].correct ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-amber-50 border-amber-100 text-amber-800'}`}>
-                    <p className="text-sm">
-                      <span className="font-bold block mb-1">
-                        {selectedOption === quizData[currentIndex].correct ? 'Correct!' : 'Not quite.'}
-                      </span>
-                      {quizData[currentIndex].explanation}
-                    </p>
-                  </div>
-                  <button 
-                    onClick={handleNext}
-                    className="w-full mt-4 bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2"
-                  >
-                    {currentIndex < quizData.length - 1 ? 'Next Question' : 'See Results'}
-                    <ArrowRight className="w-5 h-5" />
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {currentStep === 'end' && (
-            <div className="text-center space-y-8">
-              <div>
-                <div className="relative inline-block">
-                   <svg className="w-32 h-32 transform -rotate-90">
-                    <circle
-                      cx="64"
-                      cy="64"
-                      r="58"
-                      stroke="currentColor"
-                      strokeWidth="8"
-                      fill="transparent"
-                      className="text-slate-100"
-                    />
-                    <circle
-                      cx="64"
-                      cy="64"
-                      r="58"
-                      stroke="currentColor"
-                      strokeWidth="8"
-                      fill="transparent"
-                      strokeDasharray={364}
-                      strokeDashoffset={364 - (364 * score) / 20}
-                      className="text-indigo-600 transition-all duration-1000 ease-out"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center flex-col">
-                    <span className="text-3xl font-black text-slate-900">{score}</span>
-                    <span className="text-xs font-bold text-slate-400 uppercase">of 20</span>
-                  </div>
-                </div>
-                <h2 className="text-2xl font-bold mt-4 text-slate-900">Quiz Completed!</h2>
-                <p className="text-slate-500 mt-2">
-                  {score >= 15 ? "Excellent! You have a great understanding of neurodiversity." : 
-                   score >= 10 ? "Good job! You're well on your way to being an informed ally." :
-                   "Thanks for playing! Every question is an opportunity to learn more."}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <button 
-                  onClick={copyToClipboard}
-                  className="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-4 rounded-2xl transition-all"
-                >
-                  <Copy className="w-5 h-5" />
-                  {copyStatus}
-                </button>
-                <button 
-                  onClick={handleStart}
-                  className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl transition-all"
-                >
-                  <RefreshCcw className="w-5 h-5" />
-                  Try Again
-                </button>
-              </div>
-
-              <div className="text-left bg-slate-50 border border-slate-100 rounded-2xl p-6">
-                <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
-                   <Clipboard className="w-5 h-5 text-indigo-500" />
-                   Quick Summary
-                </h3>
-                <div className="space-y-3 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
-                  {userAnswers.map((ans, i) => (
-                    <div key={i} className="flex gap-3 text-sm">
-                      <span className={ans.isCorrect ? "text-emerald-500 font-bold" : "text-rose-500 font-bold"}>
-                        {ans.isCorrect ? "✓" : "✗"}
-                      </span>
-                      <div>
-                        <p className="text-slate-700 font-medium leading-tight mb-1">{ans.question}</p>
-                        <p className="text-xs text-slate-500">
-                          Answer: <span className="font-semibold text-slate-700">{ans.selected}</span>
-                          {!ans.isCorrect && <span className="ml-1 text-slate-400">(Correct: {ans.correct})</span>}
-                        </p>
-                      </div>
+              <div className="summary-list">
+                {answers.map((a, i) => (
+                  <div key={i} className="summary-item">
+                    <span className={`summary-tick ${a.isCorrect ? 'ok' : 'bad'}`}>{a.isCorrect ? '✓' : '✗'}</span>
+                    <div>
+                      <p className="summary-q">{a.question}</p>
+                      <p className="summary-a">
+                        Answer: <span>{a.selected}</span>
+                        {!a.isCorrect && <span className="correction">(Correct: {a.correct})</span>}
+                      </p>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
+
       </div>
-      <style dangerouslySetInnerHTML={{ __html: `
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 4px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: #f1f5f9;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #cbd5e1;
-          border-radius: 10px;
-        }
-      `}} />
     </div>
   );
-};
+}
 
-export default App;
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
