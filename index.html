@@ -1,0 +1,396 @@
+import React, { useState, useEffect } from 'react';
+import { Clipboard, CheckCircle, XCircle, RefreshCcw, ArrowRight, Brain, Copy } from 'lucide-react';
+
+const quizData = [
+  {
+    question: "What percentage of people say they hide their dyslexia from their employer?",
+    options: ["35%", "57%", "73%"],
+    correct: 2,
+    explanation: "73% of people hide their dyslexia from their employer, often due to fear of stigma or misunderstanding."
+  },
+  {
+    question: "True or False: All neurodivergent individuals have the same needs and challenges.",
+    options: ["True", "False"],
+    correct: 1,
+    explanation: "Neurodiversity is a spectrum; every individual is unique with different strengths and support needs."
+  },
+  {
+    question: "What percentage of children with ADHD are likely to continue experiencing ADHD traits into adulthood?",
+    options: ["Up to 25%", "Up to 50%", "Up to 75%"],
+    correct: 2,
+    explanation: "Up to 75% of children with ADHD continue to experience traits into adulthood, though they may manifest differently."
+  },
+  {
+    question: "Which famous scientist is thought to have been dyslexic?",
+    options: ["Albert Einstein", "Charles Darwin", "Marie Curie"],
+    correct: 0,
+    explanation: "Albert Einstein is widely believed to have been dyslexic, showcasing that neurodiversity is often linked to high intelligence and innovation."
+  },
+  {
+    question: "What is the name of the neurodivergent superhero from the Marvel Universe?",
+    options: ["Daredevil", "Spider-Man", "Professor X"],
+    correct: 2,
+    explanation: "Professor X (Charles Xavier) is often cited in discussions regarding neurodiversity and representation in media."
+  },
+  {
+    question: "What percentage of the global population is estimated to be dyslexic?",
+    options: ["5%", "10%", "15%"],
+    correct: 1,
+    explanation: "Approximately 10% of the global population is estimated to have dyslexia."
+  },
+  {
+    question: "True or False: Neurodivergent individuals are less likely to succeed in creative industries.",
+    options: ["True", "False"],
+    correct: 1,
+    explanation: "False. Many neurodivergent individuals excel in creative industries due to unique perspectives and 'out-of-the-box' thinking."
+  },
+  {
+    question: "What is the purpose of a sensory room in workplaces or schools?",
+    options: ["Relaxation and focus", "Group collaboration", "Physical fitness"],
+    correct: 0,
+    explanation: "Sensory rooms provide a controlled environment to help individuals manage sensory overload, aiding relaxation and focus."
+  },
+  {
+    question: "Under which UK legislation are neurodivergent individuals protected against workplace discrimination?",
+    options: ["Health and Safety at Work Act", "Equality Act 2010", "Employment Rights Act"],
+    correct: 1,
+    explanation: "The Equality Act 2010 protects individuals from discrimination based on disability, which includes many neurodivergent conditions."
+  },
+  {
+    question: "How many different types of ADHD are there based on the predominant traits observed?",
+    options: ["1", "2", "3"],
+    correct: 2,
+    explanation: "There are 3 types: Predominantly Inattentive, Predominantly Hyperactive-Impulsive, and Combined Type."
+  },
+  {
+    question: "Stimming involves repetitive behaviours or movements to regulate sensory input. Which neurodifference is 'stimming' commonly associated with?",
+    options: ["Dyslexia", "Autism", "ADHD"],
+    correct: 1,
+    explanation: "While others may stim, it is most commonly associated with Autism as a way to self-regulate."
+  },
+  {
+    question: "Which country officially recognised dyslexia as a neurodifference first?",
+    options: ["United States of America", "United Kingdom", "Australia"],
+    correct: 1,
+    explanation: "The UK has been a leader in identifying and providing legislative framework for dyslexia recognition."
+  },
+  {
+    question: "Which neurodifference is commonly known for individuals experiencing challenges with mathematics?",
+    options: ["Dyscalculia", "Dysgraphia", "Dyspraxia"],
+    correct: 0,
+    explanation: "Dyscalculia is a specific learning disability that affects an individual's ability to understand number-related concepts."
+  },
+  {
+    question: "Neurodivergent individuals bring unique strengths to the workplace. What is a common strength?",
+    options: ["Strong problem-solving skills", "Reduced costs", "Improved employee morale", "All of the above"],
+    correct: 3,
+    explanation: "Neurodiverse teams are often more innovative, have higher morale, and bring unique problem-solving capabilities."
+  },
+  {
+    question: "True or False: Tourette Syndrome only involves vocal tics.",
+    options: ["True", "False"],
+    correct: 1,
+    explanation: "False. Tourette Syndrome involves both motor (movement) and vocal tics."
+  },
+  {
+    question: "Which common neurodivergent skill has recently been added to LinkedIn's skills options?",
+    options: ["Out of the box thinking", "Dyslexic thinking", "Neurospicy"],
+    correct: 1,
+    explanation: "LinkedIn officially added 'Dyslexic Thinking' as a skill in 2022 to recognize its value in the workplace."
+  },
+  {
+    question: "What is the estimated percentage of autistic individuals who are in full-time employment in the UK?",
+    options: ["16%", "25%", "35%"],
+    correct: 0,
+    explanation: "Only about 16% of autistic adults in the UK are in full-time paid work, highlighting a significant employment gap."
+  },
+  {
+    question: "Which of these is NOT a common trait of Dyspraxia?",
+    options: ["Challenges with tying shoelaces", "Challenges with balance", "Challenges with memory retention"],
+    correct: 2,
+    explanation: "While memory can be affected, Dyspraxia primarily impacts physical coordination and motor skills (like tying laces or balance)."
+  },
+  {
+    question: "Which is the best way to communicate with neurodivergent colleagues?",
+    options: ["Always use written communication", "Adapt communication styles based on their preferences", "Avoid asking about preferences"],
+    correct: 1,
+    explanation: "Adapting to individual preferences ensures clear communication and a supportive environment."
+  },
+  {
+    question: "What is one way to make the recruitment process more inclusive for neurodivergent individuals?",
+    options: ["Conduct unstructured interviews", "Avoid assessments during application process", "Offer alternative application methods (e.g. video/skills tasks)"],
+    correct: 2,
+    explanation: "Offering multiple ways to demonstrate competency allows individuals to show their strengths without the barriers of traditional interviews."
+  }
+];
+
+const App = () => {
+  const [currentStep, setCurrentStep] = useState('start'); // start, quiz, end
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [userAnswers, setUserAnswers] = useState([]);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [copyStatus, setCopyStatus] = useState('Copy Results');
+
+  const handleStart = () => {
+    setCurrentStep('quiz');
+    setCurrentIndex(0);
+    setUserAnswers([]);
+    setShowFeedback(false);
+    setSelectedOption(null);
+  };
+
+  const handleAnswerSelect = (index) => {
+    if (showFeedback) return;
+    setSelectedOption(index);
+    setShowFeedback(true);
+    
+    const isCorrect = index === quizData[currentIndex].correct;
+    setUserAnswers([...userAnswers, { 
+      question: quizData[currentIndex].question, 
+      selected: quizData[currentIndex].options[index],
+      correct: quizData[currentIndex].options[quizData[currentIndex].correct],
+      isCorrect 
+    }]);
+  };
+
+  const handleNext = () => {
+    if (currentIndex < quizData.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+      setShowFeedback(false);
+      setSelectedOption(null);
+    } else {
+      setCurrentStep('end');
+    }
+  };
+
+  const copyToClipboard = () => {
+    const score = userAnswers.filter(a => a.isCorrect).length;
+    let text = `Neurodiversity Quiz Results\nScore: ${score}/${quizData.length}\n\n`;
+    userAnswers.forEach((ans, i) => {
+      text += `${i + 1}. ${ans.question}\n   Your Answer: ${ans.selected} (${ans.isCorrect ? 'Correct' : 'Incorrect'})\n   Correct Answer: ${ans.correct}\n\n`;
+    });
+
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      setCopyStatus('Copied!');
+      setTimeout(() => setCopyStatus('Copy Results'), 2000);
+    } catch (err) {
+      console.error('Failed to copy', err);
+    }
+    document.body.removeChild(textArea);
+  };
+
+  const score = userAnswers.filter(a => a.isCorrect).length;
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans text-slate-800">
+      <div className="max-w-2xl w-full bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
+        
+        {/* Header */}
+        <div className="bg-indigo-600 p-8 text-white text-center">
+          <Brain className="w-12 h-12 mx-auto mb-4 text-indigo-200" />
+          <h1 className="text-3xl font-bold tracking-tight">Neurodiversity Celebration Week</h1>
+          <p className="text-indigo-100 mt-2 opacity-90">Interactive Quiz</p>
+        </div>
+
+        <div className="p-8">
+          {currentStep === 'start' && (
+            <div className="text-center space-y-6">
+              <p className="text-lg text-slate-600">
+                Test your knowledge about neurodiversity and learn about different neurodifferences, strengths, and workplace inclusion.
+              </p>
+              <div className="bg-indigo-50 rounded-2xl p-4 text-sm text-indigo-700 font-medium">
+                20 Questions • Interactive Feedback • Sharable Results
+              </div>
+              <button 
+                onClick={handleStart}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-8 rounded-2xl transition-all transform hover:scale-[1.02] active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
+              >
+                Start Quiz <ArrowRight className="w-5 h-5" />
+              </button>
+            </div>
+          )}
+
+          {currentStep === 'quiz' && (
+            <div className="space-y-6">
+              {/* Progress */}
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Question {currentIndex + 1} of {quizData.length}</span>
+                <span className="text-xs font-bold text-indigo-600">{Math.round(((currentIndex) / quizData.length) * 100)}% Complete</span>
+              </div>
+              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div 
+                  className="bg-indigo-500 h-full transition-all duration-500" 
+                  style={{ width: `${((currentIndex + 1) / quizData.length) * 100}%` }}
+                />
+              </div>
+
+              {/* Question */}
+              <h2 className="text-xl font-bold leading-snug text-slate-900">
+                {quizData[currentIndex].question}
+              </h2>
+
+              {/* Options */}
+              <div className="grid gap-3">
+                {quizData[currentIndex].options.map((option, idx) => {
+                  let buttonClass = "w-full text-left p-4 rounded-2xl border-2 transition-all duration-200 flex items-center justify-between ";
+                  
+                  if (!showFeedback) {
+                    buttonClass += "border-slate-100 hover:border-indigo-300 hover:bg-indigo-50 text-slate-700";
+                  } else {
+                    if (idx === quizData[currentIndex].correct) {
+                      buttonClass += "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
+                    } else if (idx === selectedOption) {
+                      buttonClass += "border-rose-400 bg-rose-50 text-rose-900";
+                    } else {
+                      buttonClass += "border-slate-100 opacity-50 text-slate-500";
+                    }
+                  }
+
+                  return (
+                    <button 
+                      key={idx} 
+                      onClick={() => handleAnswerSelect(idx)}
+                      disabled={showFeedback}
+                      className={buttonClass}
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className="flex-shrink-0 w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-sm font-bold">
+                          {String.fromCharCode(97 + idx)}
+                        </span>
+                        {option}
+                      </span>
+                      {showFeedback && idx === quizData[currentIndex].correct && <CheckCircle className="w-5 h-5 text-emerald-500" />}
+                      {showFeedback && idx === selectedOption && idx !== quizData[currentIndex].correct && <XCircle className="w-5 h-5 text-rose-400" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Feedback Block */}
+              {showFeedback && (
+                <div className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <div className={`p-5 rounded-2xl border ${selectedOption === quizData[currentIndex].correct ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-amber-50 border-amber-100 text-amber-800'}`}>
+                    <p className="text-sm">
+                      <span className="font-bold block mb-1">
+                        {selectedOption === quizData[currentIndex].correct ? 'Correct!' : 'Not quite.'}
+                      </span>
+                      {quizData[currentIndex].explanation}
+                    </p>
+                  </div>
+                  <button 
+                    onClick={handleNext}
+                    className="w-full mt-4 bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2"
+                  >
+                    {currentIndex < quizData.length - 1 ? 'Next Question' : 'See Results'}
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {currentStep === 'end' && (
+            <div className="text-center space-y-8">
+              <div>
+                <div className="relative inline-block">
+                   <svg className="w-32 h-32 transform -rotate-90">
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r="58"
+                      stroke="currentColor"
+                      strokeWidth="8"
+                      fill="transparent"
+                      className="text-slate-100"
+                    />
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r="58"
+                      stroke="currentColor"
+                      strokeWidth="8"
+                      fill="transparent"
+                      strokeDasharray={364}
+                      strokeDashoffset={364 - (364 * score) / 20}
+                      className="text-indigo-600 transition-all duration-1000 ease-out"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center flex-col">
+                    <span className="text-3xl font-black text-slate-900">{score}</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase">of 20</span>
+                  </div>
+                </div>
+                <h2 className="text-2xl font-bold mt-4 text-slate-900">Quiz Completed!</h2>
+                <p className="text-slate-500 mt-2">
+                  {score >= 15 ? "Excellent! You have a great understanding of neurodiversity." : 
+                   score >= 10 ? "Good job! You're well on your way to being an informed ally." :
+                   "Thanks for playing! Every question is an opportunity to learn more."}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <button 
+                  onClick={copyToClipboard}
+                  className="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-4 rounded-2xl transition-all"
+                >
+                  <Copy className="w-5 h-5" />
+                  {copyStatus}
+                </button>
+                <button 
+                  onClick={handleStart}
+                  className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl transition-all"
+                >
+                  <RefreshCcw className="w-5 h-5" />
+                  Try Again
+                </button>
+              </div>
+
+              <div className="text-left bg-slate-50 border border-slate-100 rounded-2xl p-6">
+                <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                   <Clipboard className="w-5 h-5 text-indigo-500" />
+                   Quick Summary
+                </h3>
+                <div className="space-y-3 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+                  {userAnswers.map((ans, i) => (
+                    <div key={i} className="flex gap-3 text-sm">
+                      <span className={ans.isCorrect ? "text-emerald-500 font-bold" : "text-rose-500 font-bold"}>
+                        {ans.isCorrect ? "✓" : "✗"}
+                      </span>
+                      <div>
+                        <p className="text-slate-700 font-medium leading-tight mb-1">{ans.question}</p>
+                        <p className="text-xs text-slate-500">
+                          Answer: <span className="font-semibold text-slate-700">{ans.selected}</span>
+                          {!ans.isCorrect && <span className="ml-1 text-slate-400">(Correct: {ans.correct})</span>}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <style dangerouslySetInnerHTML={{ __html: `
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 10px;
+        }
+      `}} />
+    </div>
+  );
+};
+
+export default App;
